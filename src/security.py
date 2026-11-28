@@ -5,19 +5,20 @@ import streamlit as st
 
 
 def get_access_password():
-    value = os.getenv("APP_ACCESS_PASSWORD")
-    if value:
-        return value
-    try:
-        return st.secrets.get("APP_ACCESS_PASSWORD")
-    except Exception:
-        return None
+    value = os.getenv("APP_ACCESS_PASSWORD", "").strip()
+    if not value:
+        try:
+            value = str(st.secrets.get("APP_ACCESS_PASSWORD", "")).strip()
+        except Exception:
+            value = ""
+    return value if len(value) >= 12 else None
 
 
 def require_login():
     expected = get_access_password()
     if not expected:
-        return True
+        st.error("NexaRAG is locked because APP_ACCESS_PASSWORD is not configured. Set a password of at least 12 characters in your environment or Streamlit Secrets.")
+        return False
     if st.session_state.get("authenticated"):
         return True
     st.title("🔐 NexaRAG Access")
