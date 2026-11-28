@@ -13,5 +13,5 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install fastapi uvicorn pytest httpx pydantic
-      - run: python -m compileall backend tests
+      - run: python -m compileall backend src tests
       - run: PYTHONPATH=. pytest -q
