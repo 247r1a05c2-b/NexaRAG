@@ -128,7 +128,7 @@ def seed_demo():
         EventIn(source_type="chat", service="checkout", timestamp="2026-09-30T07:02:00Z", message="On-call notes DB connection pool saturation; no production changes approved yet", severity="info"),
     ]
     for event in events:
-        add_event(incident.id, event)
+        incident = add_event(incident.id, event)
     commander.analyze(incident)
     incident.summary = generate_incident_summary(incident.title, [e.model_dump() for e in incident.events], incident.hypotheses)
     return replace_incident(incident)
