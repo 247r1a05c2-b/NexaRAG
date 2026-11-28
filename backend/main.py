@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dotenv import load_dotenv
+
 import hmac
 import os
 
@@ -17,6 +19,7 @@ from .query import answer_question
 from .store import add_event, create_incident, get_incident, list_incidents, replace_incident
 
 BASE = Path(__file__).resolve().parent.parent
+load_dotenv(BASE / '.env')
 app = FastAPI(title="NexaRAG Multi-Agent Incident Commander", version="2.2.0")
 API_KEY = os.getenv("NEXARAG_API_KEY", "").strip()
 IS_PRODUCTION = os.getenv("NEXARAG_ENV", "development").strip().lower() in {"prod", "production"}
