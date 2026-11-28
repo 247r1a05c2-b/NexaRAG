@@ -5,3 +5,4 @@ __pycache__/
 venv/
 data/chroma/
 .streamlit/secrets.toml
+data/*.sqlite3
