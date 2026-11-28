@@ -1,124 +1,138 @@
-# 🚀 NexaRAG — Grounded Knowledge Assistant + Multi-Agent Incident Commander
+# NexaRAG — Semantic RAG Knowledge Platform
 
-NexaRAG now has two connected capabilities: a **data-first Q&A engine** and a **multi-agent incident commander**.
+NexaRAG is a document-grounded AI knowledge platform with a Streamlit workspace for ingestion and Q&A, plus a FastAPI incident-commander API.
 
-## 1. Data-first Q&A
+## Portfolio capabilities
 
-Open the app and use **Knowledge Q&A**.
+- PDF, DOCX, PPTX, TXT and image ingestion.
+- OCR fallback for scanned PDF pages and image uploads.
+- Text chunking with overlap and source/page metadata.
+- Sentence Transformer embeddings using all-MiniLM-L6-v2.
+- Persistent Chroma vector storage and cosine-similarity retrieval.
+- Hybrid ranking combining semantic similarity, lexical overlap and retrieval rank.
+- Gemini-powered grounded answers and document tasks.
+- Source/page references surfaced alongside retrieved passages.
+- Knowledge integrity scanning, quarantine and safe repair workflow.
+- Separate FastAPI incident commander with event correlation, timeline, hypotheses and human-reviewed proposals.
+- SQLite persistence for incident records in the API service.
 
-- Enter a question.
-- Paste any data you have: logs, notes, JSON, reports, tables, tickets, documents or plain text.
-- NexaRAG answers using the supplied data first and does not intentionally add outside facts.
-- If the data box is empty, NexaRAG automatically switches to **grounded external search** through Gemini's web-search grounding.
-- Returned external sources are displayed under the answer when the provider exposes them.
-- If the model cannot retrieve reliable evidence, it says so instead of pretending it knows.
+## Architecture
 
-### Example
+~~~text
+PDF / DOCX / PPTX / TXT / Images
+              |
+        Text extraction + OCR
+              |
+       Chunking + metadata
+              |
+   Sentence Transformer embeddings
+              |
+       Chroma vector database
+              |
+     Semantic + lexical retrieval
+              |
+       Grounded Gemini response
+              |
+      Answer + source references
 
-```text
-Question: What caused the outage?
-Data: checkout deployed v2.8.1 at 06:55; DB connection timeouts started at 06:57; 5xx reached 12% at 06:59.
-```
+FastAPI Incident Commander
+              |
+     Event ingestion + correlation
+              |
+     Hypotheses + safe proposals
+              |
+       Human approval workflow
+              |
+        SQLite incident store
+~~~
 
-The answer is grounded in those supplied facts.
+## Run the Streamlit RAG workspace
 
-If the Data / context box is empty:
+Python 3.11 is recommended.
 
-```text
-Question: What is the latest stable Python release?
-```
-
-NexaRAG uses external search and provides the answer with available sources.
-
-## 2. Multi-agent incident commander
-
-The existing incident workspace remains available for operational diagnosis:
-
-| Agent | Responsibility |
-|---|---|
-| Ingestion Agent | Normalizes incident events |
-| Correlation Agent | Links signals by service and failure pattern |
-| Root Cause Agent | Produces evidence-ranked hypotheses |
-| Safety & Guardrail Agent | Keeps proposed diagnostics read-only |
-| Timeline Agent | Builds an auditable incident timeline |
-| Commander | Orchestrates the analysis |
-| Gemini Copilot | Optional grounded executive summary |
-
-The commander is advisory by design. It does not execute shell, Kubernetes, cloud, database mutation, rollback or destructive commands.
-
-## Run locally
-
-```bash
+~~~powershell
 python -m venv .venv
-# Windows
-.venv\\Scripts\\activate
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+~~~
+
+Copy .env.example to .env. Configure a strong APP_ACCESS_PASSWORD (at least 12 characters) and your Gemini key. Then run:
+
+~~~powershell
+streamlit run app.py
+~~~
+
+The app refuses access until a password is configured. This protects uploaded documents and the local knowledge base from an accidentally public deployment.
+
+## Run the FastAPI incident commander
+
+In a second terminal, from the repository root:
+
+~~~powershell
 uvicorn backend.main:app --reload --port 8000
-```
+~~~
 
-Open `http://localhost:8000`.
+- API health: http://localhost:8000/api/health
+- Interactive API docs: http://localhost:8000/docs
 
-## Gemini configuration
+When NEXARAG_API_KEY is configured, every /api/* route except health requires the X-API-Key header. Production mode requires a 32-character API key and explicit CORS origins.
 
-Create a `.env` file or set environment variables:
+## Environment variables
 
-```text
-GEMINI_API_KEY=your_api_key
-GEMINI_MODEL=gemini-2.5-flash
-```
+| Variable | Purpose |
+|---|---|
+| GEMINI_API_KEY | Server-side Gemini API key |
+| GEMINI_MODEL | Defaults to gemini-2.5-flash |
+| APP_ACCESS_PASSWORD | Streamlit workspace password (12+ characters) |
+| NEXARAG_CHROMA_PATH | Chroma data directory; mount persistent storage in cloud |
+| NEXARAG_COLLECTION_NAME | Chroma collection name |
+| NEXARAG_INCIDENT_DB_PATH | SQLite incident database path |
+| NEXARAG_ENV | Set to production to enforce API security configuration |
+| NEXARAG_API_KEY | API key required by FastAPI in production |
+| NEXARAG_CORS_ORIGINS | Comma-separated allowed API origins |
 
-The incident commander still has deterministic fallback behavior when Gemini is unavailable. The Q&A endpoint requires Gemini for external web retrieval.
-
-## API
-
-### Grounded Q&A
-
-`POST /api/query`
-
-```json
-{
-  "question": "What caused the error?",
-  "context": "Paste your evidence here"
-}
-```
-
-Behavior:
-
-```text
-User question + supplied data
-          |
-          v
-     Data available?
-       /        \
-     YES         NO
-      |           |
-      v           v
-Answer only   Grounded web
-from data      retrieval
-      |           |
-      +-----+-----+
-            v
-     Evidence-backed answer
-```
-
-### Incident APIs
-
-- `GET /api/health`
-- `GET /api/incidents`
-- `POST /api/incidents`
-- `GET /api/incidents/{id}`
-- `POST /api/incidents/{id}/events`
-- `POST /api/incidents/{id}/analyze`
-- `POST /api/incidents/{id}/proposals/{index}/approve`
-- `POST /api/demo/seed`
+Never commit .env, credentials, user documents or vector-store data. On Streamlit Cloud or other ephemeral hosting, configure a persistent volume or managed storage for Chroma; the default local directory alone is not durable across all hosting platforms.
 
 ## Tests
 
-```bash
-python -m compileall backend tests
+~~~powershell
+python -m compileall backend src tests
 PYTHONPATH=. pytest -q
-```
+~~~
 
-## Deployment
+GitHub Actions runs Python compilation and the offline test suite. Gemini API calls and cloud deployment need separate credentials and runtime verification.
 
-The repository contains Docker support and GitHub Actions CI. For a hosted deployment, configure `GEMINI_API_KEY` as a server-side environment variable; never put the key in frontend JavaScript.
+## API examples
+
+### Grounded query
+
+POST /api/query
+
+~~~json
+{
+  "question": "What caused the error?",
+  "context": "Paste the relevant evidence here"
+}
+~~~
+
+### Incident endpoints
+
+- GET /api/health
+- GET /api/incidents
+- POST /api/incidents
+- GET /api/incidents/{id}
+- POST /api/incidents/{id}/events
+- POST /api/incidents/{id}/analyze
+- POST /api/incidents/{id}/proposals/{index}/approve
+
+## Important limitations
+
+- The Streamlit workspace uses the semantic Chroma retrieval pipeline. The separate incident Q&A endpoint uses its own context-grounding path; it is not yet a unified API over the same Chroma collection.
+- Gemini usage requires a valid API key, quota and network access.
+- OCR requires the Tesseract binary to be installed on the host, in addition to the Python package.
+- SQLite is suitable for a single-instance demonstration. Use PostgreSQL for concurrent multi-instance production deployments.
+- Healthcare, legal and finance modes are document assistants, not professional advice.
+
+## License
+
+MIT
