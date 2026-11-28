@@ -12,6 +12,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install fastapi uvicorn pytest httpx pydantic
+      - run: pip install fastapi uvicorn pytest httpx pydantic python-dotenv
       - run: python -m compileall backend src tests
       - run: PYTHONPATH=. pytest -q
