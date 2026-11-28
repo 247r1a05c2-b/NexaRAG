@@ -4,9 +4,12 @@ from dotenv import load_dotenv
 from src.document_loader import load_uploaded_file
 from src.rag_pipeline import answer_question, build_index, clear_index, delete_document, list_documents, run_document_task, stats, scan_knowledge_health, heal_knowledge_health
 from src.evaluation import answer_quality_label
+from src.security import require_login
 
 load_dotenv()
 st.set_page_config(page_title="NexaRAG", page_icon="🧠", layout="wide")
+if not require_login():
+    st.stop()
 
 
 def get_setting(name):
